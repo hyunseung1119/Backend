@@ -100,8 +100,19 @@ Backend/
 ├── phase-5-observability/       # 모니터링 + 로깅 + 트레이싱
 ├── phase-6-performance/         # 성능 최적화 + 로드 테스트
 ├── phase-7-advanced/            # 고급 분산 시스템 패턴
+├── final-project/grabticket/    # 🎯 파이널 프로젝트: 실시간 대기열 티켓 예약
 └── scripts/                     # 유틸리티 스크립트
 ```
+
+## Final Project: GrabTicket
+
+**실시간 대기열 기반 티켓 예약 플랫폼** — Phase 1-7의 모든 기술을 하나의 프로덕션급 서비스로 통합
+
+- 가상 대기열 (Virtual Waiting Room) — SeatGeek/인터파크 실제 패턴
+- Redis 분산락으로 좌석 이중 예약 0건 보장
+- Kafka 이벤트 드리븐 + Saga 패턴 보상 트랜잭션
+- k6로 10,000 VU 부하 테스트 → p99 < 500ms 목표
+- 상세: [`final-project/grabticket/README.md`](final-project/grabticket/README.md)
 
 ## Getting Started
 
