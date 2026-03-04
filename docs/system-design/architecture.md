@@ -68,20 +68,50 @@ User ──┐
 AWS Region (ap-northeast-2)
 ├── VPC (10.0.0.0/16)
 │   ├── Public Subnets (10.0.1.0/24, 10.0.2.0/24)
-│   │   ├── ALB (Internet-facing)
+│   │   ├── ALB (Internet-facing, L7 로드밸런싱)
 │   │   └── NAT Gateway
 │   ├── Private Subnets (10.0.10.0/24, 10.0.20.0/24)
 │   │   ├── EKS Worker Nodes
-│   │   ├── RDS (Aurora PostgreSQL) - Multi-AZ
+│   │   ├── RDS PostgreSQL - Multi-AZ
 │   │   └── ElastiCache (Redis Cluster)
 │   └── Isolated Subnets (10.0.100.0/24, 10.0.200.0/24)
 │       └── MSK (Kafka)
-├── Route53 (DNS)
-├── CloudFront (CDN)
-├── ECR (Container Registry)
-├── S3 (Static assets, backups)
-└── Secrets Manager
+│
+├── Traffic & CDN
+│   ├── Route53 (DNS)
+│   ├── CloudFront (CDN, 정적 캐싱)
+│   └── S3 (정적 에셋, 백업)
+│
+├── Container & Deploy
+│   ├── ECR (Container Registry)
+│   └── GitHub Actions → ECR → EKS (CI/CD)
+│
+├── Observability
+│   ├── CloudWatch (Metrics, Logs, Alarms) — AWS 기본
+│   ├── Prometheus + Grafana (자체 구축, 메인)
+│   └── Sentry (에러 추적, 옵션)
+│
+└── Security & Config
+    ├── SSM Parameter Store (설정값)
+    ├── Secrets Manager (시크릿)
+    └── IAM (권한, IRSA)
 ```
+
+### AWS 필수 서비스 체크리스트
+
+| 서비스 | 용도 | Phase |
+|--------|------|-------|
+| **ALB** | L7 로드밸런싱, Health check | Phase 4 |
+| **RDS** (PostgreSQL) | 메인 DB, Multi-AZ | Phase 4 |
+| **ElastiCache** (Redis) | 캐시, 세션, Rate limit | Phase 4 |
+| **S3** | 정적 에셋, 백업, Terraform state | Phase 4 |
+| **CloudFront** | CDN, S3 앞단 캐싱 | Phase 4 |
+| **ECR** | Docker 이미지 저장소 | Phase 2 (CI/CD) |
+| **CloudWatch** | 로그, 메트릭, 대시보드, 알림 | Phase 5 |
+| **SSM Parameter Store** | 설정값 (비밀이 아닌 것) | Phase 4 |
+| **Secrets Manager** | 시크릿 (DB 비밀번호, API 키) | Phase 4 |
+| **Route53** | DNS (옵션, 커스텀 도메인) | Phase 4 |
+| **SQS/SNS** | 비동기 큐/팬아웃 | Phase 3 |
 
 ## Scaling Strategy
 
@@ -95,11 +125,25 @@ AWS Region (ap-northeast-2)
 
 ## 트래픽 목표 (Phase 6에서 검증)
 
-| 지표 | 목표 |
-|------|------|
-| 동시 사용자 | 10,000+ |
-| RPS (읽기) | 10,000+ |
-| RPS (쓰기) | 1,000+ |
-| API p95 latency | < 200ms |
-| API p99 latency | < 500ms |
-| 가용성 | 99.9% (SLO) |
+### SLI/SLO
+
+| SLI | SLO | 에러 버짓 (30일) |
+|-----|-----|-----------------|
+| 가용성 (성공 요청 비율) | 99.9% | 43.2분 다운타임 |
+| 지연시간 (p99 < 500ms) | 99.5% | 0.5% 요청 초과 허용 |
+| 에러율 (5xx < 0.1%) | 99.9% | 월 ~4300건 (430만 요청 기준) |
+
+### 핵심 지표 (k6로 측정)
+
+| 지표 | 목표 | 측정 방법 |
+|------|------|----------|
+| **p95 latency** | < 200ms | k6 + OTel histogram |
+| **p99 latency** | < 500ms | k6 + OTel histogram |
+| **RPS** (읽기) | 10,000+ | k6 scenario |
+| **RPS** (쓰기) | 1,000+ | k6 scenario |
+| **Error rate** | < 0.1% | `5xx / total` |
+| **CPU usage** | < 70% avg | CloudWatch / Prometheus |
+| **Memory usage** | < 80% avg | CloudWatch / Prometheus |
+| **DB connections** | < pool max 80% | `pg_stat_activity` |
+| **Cache hit rate** | > 90% | Redis INFO `keyspace_hits` |
+| 동시 사용자 | 10,000+ | k6 VUs |

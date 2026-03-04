@@ -50,13 +50,13 @@
 ### Phase 5: Observability (3-4주)
 - [ ] Go 서비스에 OpenTelemetry SDK 통합
 - [ ] OpenTelemetry Collector 설정
-- [ ] Prometheus 메트릭 수집 + 알림 규칙
-- [ ] Grafana 대시보드 (RED 메트릭)
-- [ ] Loki 로그 집계
-- [ ] Tempo 분산 트레이싱
-- [ ] SLI/SLO 정의 + Alertmanager
-- [ ] Sentry 에러 수집
+- [ ] Prometheus 메트릭 수집 + Grafana 대시보드
+- [ ] CloudWatch Metrics + Dashboard (AWS 배포 시 병행)
+- [ ] 핵심 지표 대시보드: p95/p99 latency, RPS, error rate, CPU/mem, DB connections, cache hit rate
+- [ ] SLI/SLO 정의 + Alertmanager (또는 CloudWatch Alarms)
+- [ ] Sentry 에러 추적 (옵션)
 - [ ] 블로그: OpenTelemetry로 Go 마이크로서비스 계측하기
+- [ ] 블로그: Prometheus vs CloudWatch 비교
 
 ### Phase 6: Performance (3-4주)
 - [ ] k6 로드 테스트 시나리오 (평상시/피크/스파이크)
@@ -87,5 +87,8 @@
 | 메시징 | Kafka (MSK) | 이벤트 스트리밍 표준, 재처리 가능 |
 | IaC | Terraform | 2026 사실상 표준, 멀티클라우드 |
 | 컨테이너 오케스트레이션 | EKS | 에코시스템, 서비스 메시, Helm/ArgoCD |
-| Observability | OTel + Prometheus + Grafana | 2026 골드 스탠다드, MTTR 65% 감소 |
+| Observability | OTel + Prometheus + Grafana / CloudWatch | 오픈소스(메인) + AWS 관리형(병행) |
+| 에러 추적 | Sentry (옵션) | 프로덕션 에러 수집/알림 |
+| 핵심 지표 | p95/p99, RPS, error rate, CPU/mem, DB conn, cache hit | 트래픽 "증명"용 필수 |
 | Node.js 프레임워크 | NestJS + Fastify adapter | 구조(NestJS) + 성능(Fastify) 하이브리드 |
+| AWS 서비스 | ALB, RDS, ElastiCache, ECR, S3, CloudFront, CloudWatch, SSM/Secrets Manager, Route53 | 실무 필수 세트 |

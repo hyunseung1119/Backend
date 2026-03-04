@@ -13,8 +13,9 @@
 | **Container** | Docker + Kubernetes (EKS) | ECS/Fargate (비교용) |
 | **IaC** | Terraform + Terragrunt | Helm, Kustomize, ArgoCD |
 | **CI/CD** | GitHub Actions | ArgoCD (GitOps) |
-| **Observability** | OpenTelemetry + Prometheus + Grafana | Loki, Tempo, Sentry, Alertmanager |
-| **Load Test** | k6 | Locust |
+| **Observability** | OpenTelemetry + Prometheus + Grafana | CloudWatch (AWS 대안), Sentry (에러 추적, 옵션) |
+| **Load Test** | k6 | - |
+| **AWS Core** | ALB, RDS, ElastiCache, ECR, S3, CloudFront | CloudWatch, SSM Parameter Store / Secrets Manager, Route53 |
 
 ## Architecture Overview
 
@@ -31,12 +32,15 @@
 ├──────────┴──────────┴──────────┴──────────┴────────────────┤
 │              Kafka (MSK) / SQS / EventBridge               │
 ├──────────┬──────────┬──────────┬───────────────────────────┤
-│ Postgres │  Redis   │OpenSearch│  S3                       │
+│ Postgres │  Redis   │OpenSearch│  S3 + CloudFront          │
 │ (Aurora) │(ElastiC) │          │                           │
 ├──────────┴──────────┴──────────┴───────────────────────────┤
 │  EKS (Kubernetes) + Terraform + ArgoCD (GitOps)            │
 ├─────────────────────────────────────────────────────────────┤
-│  OpenTelemetry → Prometheus + Grafana + Loki + Tempo       │
+│  OpenTelemetry → Prometheus + Grafana (or CloudWatch)      │
+│  Sentry (에러 추적) │ SSM/Secrets Manager │ ECR │ Route53  │
+├─────────────────────────────────────────────────────────────┤
+│  k6 부하 테스트 → p95/p99, RPS, error rate, cache hit rate │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -55,7 +59,7 @@ gRPC 서비스 통신 → Kafka 이벤트 드리븐 → API Gateway → Idempote
 Terraform (VPC/EKS/RDS/MSK) → Kubernetes 배포 → ArgoCD GitOps → Secrets 관리
 
 ### Phase 5: Observability (3-4주)
-OpenTelemetry 계측 → Prometheus/Grafana → Loki 로그 → Tempo 트레이싱 → SLI/SLO
+OpenTelemetry 계측 → Prometheus/Grafana (또는 CloudWatch) → Sentry 에러 추적 → SLI/SLO + 핵심 지표 (p95/p99, RPS, error rate, CPU/mem, DB conn, cache hit rate)
 
 ### Phase 6: Performance (3-4주)
 k6 로드 테스트 → DB 최적화 (인덱스/실행계획) → 캐시 전략 → 용량 산정
@@ -77,7 +81,7 @@ k6 로드 테스트 → DB 최적화 (인덱스/실행계획) → 캐시 전략 
 | 2 | JWT의 함정과 올바른 사용법, Redis 캐시 전략 |
 | 3 | gRPC vs REST 실측 비교, Kafka 이벤트 드리븐 구현기 |
 | 4 | Terraform으로 EKS 구축하기, ArgoCD GitOps 실전 |
-| 5 | OpenTelemetry로 Go 마이크로서비스 계측하기 |
+| 5 | OpenTelemetry로 Go 마이크로서비스 계측하기, Prometheus vs CloudWatch 비교 |
 | 6 | k6 대규모 트래픽 시뮬레이션, PostgreSQL 쿼리 최적화 |
 | 7 | 분산 시스템의 현실: 분산락부터 Saga까지 |
 
