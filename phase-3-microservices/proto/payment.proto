@@ -1,0 +1,53 @@
+syntax = "proto3";
+
+package payment;
+
+option go_package = "github.com/hyunseung1119/backend/proto/payment";
+
+// ── Payment Service ──
+
+service PaymentService {
+  // 결제 처리 (멱등성 키 필수)
+  rpc ProcessPayment(PaymentRequest) returns (PaymentResult);
+
+  // 환불
+  rpc RefundPayment(RefundRequest) returns (RefundResult);
+
+  // 결제 상태 조회
+  rpc GetPaymentStatus(GetPaymentStatusRequest) returns (PaymentStatus);
+}
+
+message PaymentRequest {
+  string order_id = 1;
+  string user_id = 2;
+  int32 amount = 3;
+  string idempotency_key = 4;  // 클라이언트 생성 UUID — 중복 결제 방지
+  string payment_method = 5;   // "card", "bank_transfer"
+}
+
+message PaymentResult {
+  bool success = 1;
+  string payment_id = 2;
+  string status = 3;       // "completed", "failed", "already_processed"
+  string message = 4;
+}
+
+message RefundRequest {
+  string payment_id = 1;
+  string reason = 2;
+}
+
+message RefundResult {
+  bool success = 1;
+  string message = 2;
+}
+
+message GetPaymentStatusRequest {
+  string order_id = 1;
+}
+
+message PaymentStatus {
+  string order_id = 1;
+  string status = 2;
+  int32 amount = 3;
+}

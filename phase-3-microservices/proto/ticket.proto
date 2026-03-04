@@ -1,0 +1,101 @@
+syntax = "proto3";
+
+package ticket;
+
+option go_package = "github.com/hyunseung1119/backend/proto/ticket";
+
+import "google/protobuf/timestamp.proto";
+
+// ── Ticket Service ──
+// 내부 서비스 간 gRPC 통신용
+
+service TicketService {
+  // 이벤트 조회
+  rpc GetEvent(GetEventRequest) returns (Event);
+
+  // 좌석 목록 (가용 좌석만)
+  rpc GetAvailableSeats(GetSeatsRequest) returns (SeatList);
+
+  // 좌석 선점 (분산락 획득)
+  rpc ReserveSeat(ReserveSeatRequest) returns (ReservationResult);
+
+  // 좌석 해제 (결제 타임아웃 or 취소)
+  rpc ReleaseSeat(ReleaseSeatRequest) returns (ReleaseResult);
+
+  // 좌석 확정 (결제 완료 후)
+  rpc ConfirmSeat(ConfirmSeatRequest) returns (ConfirmResult);
+}
+
+// ── Messages ──
+
+message GetEventRequest {
+  string event_id = 1;
+}
+
+message Event {
+  string id = 1;
+  string title = 2;
+  string venue = 3;
+  google.protobuf.Timestamp event_date = 4;
+  google.protobuf.Timestamp open_date = 5;
+  int32 total_seats = 6;
+  int32 available_seats = 7;
+  string status = 8;
+}
+
+message GetSeatsRequest {
+  string event_id = 1;
+  string section = 2;  // optional: filter by section
+}
+
+message Seat {
+  string id = 1;
+  string event_id = 2;
+  string section = 3;
+  int32 row_num = 4;
+  int32 seat_num = 5;
+  string grade = 6;
+  int32 price = 7;
+  string status = 8;
+}
+
+message SeatList {
+  repeated Seat seats = 1;
+  int32 total_available = 2;
+}
+
+message ReserveSeatRequest {
+  string event_id = 1;
+  string seat_id = 2;
+  string user_id = 3;
+  string admission_token = 4;  // 대기열 통과 토큰
+}
+
+message ReservationResult {
+  bool success = 1;
+  string order_id = 2;
+  string message = 3;
+  int32 hold_seconds = 4;  // 결제 제한 시간 (600초)
+}
+
+message ReleaseSeatRequest {
+  string seat_id = 1;
+  string user_id = 2;
+  string reason = 3;  // "timeout", "cancelled", "payment_failed"
+}
+
+message ReleaseResult {
+  bool success = 1;
+  string message = 2;
+}
+
+message ConfirmSeatRequest {
+  string seat_id = 1;
+  string order_id = 2;
+  string user_id = 3;
+}
+
+message ConfirmResult {
+  bool success = 1;
+  string message = 2;
+}

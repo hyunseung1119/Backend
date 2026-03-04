@@ -1,0 +1,78 @@
+# OpenTelemetry Collector Configuration
+# Go 서비스 → OTel Collector → Prometheus/Loki/Tempo
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+  # Prometheus 메트릭도 수집 가능
+  prometheus:
+    config:
+      scrape_configs:
+        - job_name: 'otel-collector'
+          scrape_interval: 15s
+          static_configs:
+            - targets: ['localhost:8888']
+
+processors:
+  batch:
+    timeout: 5s
+    send_batch_size: 1024
+
+  # 리소스 속성 추가
+  resource:
+    attributes:
+      - key: service.environment
+        value: "dev"
+        action: upsert
+
+  # 메모리 제한 (OOM 방지)
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 512
+    spike_limit_mib: 128
+
+exporters:
+  # Prometheus (메트릭)
+  prometheus:
+    endpoint: 0.0.0.0:8889
+    namespace: grabticket
+
+  # Loki (로그) — Grafana 스택 사용 시
+  # loki:
+  #   endpoint: http://loki:3100/loki/api/v1/push
+
+  # Tempo (트레이스) — Grafana 스택 사용 시
+  # otlp/tempo:
+  #   endpoint: tempo:4317
+  #   tls:
+  #     insecure: true
+
+  # 디버그 출력 (개발 중)
+  debug:
+    verbosity: basic
+
+service:
+  pipelines:
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, batch, resource]
+      exporters: [prometheus, debug]
+
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch, resource]
+      exporters: [debug]  # tempo 활성화 시 교체
+
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, batch, resource]
+      exporters: [debug]  # loki 활성화 시 교체
+
+  telemetry:
+    metrics:
+      address: 0.0.0.0:8888

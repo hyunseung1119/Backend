@@ -1,0 +1,10 @@
+.git
+.env
+.env.local
+*.md
+docs/
+load-tests/
+.vscode/
+.idea/
+tmp/
+vendor/

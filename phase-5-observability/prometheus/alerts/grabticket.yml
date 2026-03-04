@@ -1,0 +1,66 @@
+# GrabTicket Alert Rules
+
+groups:
+  - name: grabticket-slo
+    rules:
+      # SLO: 가용성 99.9%
+      - alert: HighErrorRate
+        expr: |
+          (
+            sum(rate(http_requests_total{status=~"5.."}[5m]))
+            /
+            sum(rate(http_requests_total[5m]))
+          ) > 0.001
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Error rate exceeds SLO (> 0.1%)"
+          description: "Current error rate: {{ $value | humanizePercentage }}"
+
+      # SLO: p99 latency < 500ms
+      - alert: HighLatency
+        expr: |
+          histogram_quantile(0.99,
+            sum(rate(http_request_duration_seconds_bucket[5m])) by (le)
+          ) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "p99 latency exceeds 500ms"
+          description: "Current p99: {{ $value }}s"
+
+  - name: grabticket-infrastructure
+    rules:
+      # DB 커넥션 풀 고갈
+      - alert: DBConnectionPoolExhausted
+        expr: |
+          pg_stat_activity_count / pg_settings_max_connections > 0.8
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: "DB connection pool > 80%"
+
+      # Redis 메모리 사용률
+      - alert: RedisHighMemory
+        expr: |
+          redis_memory_used_bytes / redis_memory_max_bytes > 0.85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Redis memory usage > 85%"
+
+      # 캐시 히트율 저하
+      - alert: LowCacheHitRate
+        expr: |
+          redis_keyspace_hits_total
+          / (redis_keyspace_hits_total + redis_keyspace_misses_total)
+          < 0.9
+        for: 10m
+        labels:
+          severity: info
+        annotations:
+          summary: "Cache hit rate dropped below 90%"
